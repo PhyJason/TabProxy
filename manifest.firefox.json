@@ -1,0 +1,44 @@
+{
+  "manifest_version": 2,
+  "name": "TabProxy (Firefox True Tab-ID Edition)",
+  "version": "2.3.0",
+  "author": "PhyJason",
+  "homepage_url": "https://github.com/PhyJason/TabProxy",
+  "description": "Strict per-tabId proxy routing using browser.proxy.onRequest with child-tab inheritance and WebRTC protection (works with FlClash, Clash, v2rayN, sing-box, etc.).",
+  "permissions": [
+    "proxy",
+    "privacy",
+    "tabs",
+    "webNavigation",
+    "storage",
+    "<all_urls>"
+  ],
+  "background": {
+    "scripts": [
+      "src/core.js",
+      "src/background.firefox.js"
+    ]
+  },
+  "browser_action": {
+    "default_title": "TabProxy for FlClash",
+    "default_popup": "src/popup.html",
+    "default_icon": {
+      "16": "icons/icon16.png",
+      "48": "icons/icon48.png",
+      "128": "icons/icon128.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  },
+  "commands": {
+    "toggle-current-tab": {
+      "suggested_key": {
+        "default": "Alt+Shift+P"
+      },
+      "description": "Toggle FlClash proxy for current tab"
+    }
+  }
+}

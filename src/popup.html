@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>TabProxy for FlClash</title>
+<link rel="stylesheet" href="popup.css">
+</head>
+<body>
+  <div class="viewport">
+    <!-- 第一页：主控首页 -->
+    <main class="view view-active" id="viewHome">
+      <header class="head">
+        <div class="brand">
+          <b>TABPROXY</b>
+          <span>v2.3</span>
+        </div>
+        <div class="head-acts">
+          <button type="button" class="icon-btn" id="btnTheme" data-tip="切换日间 / 夜间主题（同步网页右下角悬浮窗）">🌙</button>
+          <button type="button" class="icon-btn" id="btnOpenSettings" data-tip="打开自定义预设、DNS 配置与通用设置">⚙️</button>
+        </div>
+      </header>
+
+      <!-- 模块1：VPN 主开关 -->
+      <section class="card hero" id="heroCard">
+        <div class="hero-top">
+          <span class="dot" id="statusDot"></span>
+          <span class="host mono" id="currentHost">—</span>
+          <span class="kbd">Alt+Shift+P</span>
+        </div>
+        <button type="button" class="toggle-btn" id="btnToggle">检测当前标签页…</button>
+      </section>
+
+      <!-- 模块2：4 种代理模式 -->
+      <section class="card">
+        <div class="sec-head">
+          <span>代理模式</span>
+          <span class="mode-badge" id="modeBadge">Claude Mode</span>
+        </div>
+        <div class="mode-grid" id="modeGrid">
+          <button type="button" class="mode-card" data-mode="claude"
+            data-tip="最高隐私防护：SOCKS5 远程 DNS + 防 WebRTC + 时区/语言/中文字体防探，不改网页中文显示">
+            <div class="m-top"><span class="m-dot"></span><b>Claude Mode</b></div>
+            <div class="m-sub">Private Max</div>
+          </button>
+
+          <button type="button" class="mode-card" data-mode="proxy-only"
+            data-tip="仅通过 FlClash 转发本页流量，关闭 WebRTC 防护与所有指纹注入，兼容性最高">
+            <div class="m-top"><span class="m-dot"></span><b>仅代理</b></div>
+            <div class="m-sub">纯转发</div>
+          </button>
+
+          <button type="button" class="mode-card" data-mode="standard"
+            data-tip="日常防泄露均衡档：开启 SOCKS5 远程 DNS 与防 WebRTC，不注入指纹脚本">
+            <div class="m-top"><span class="m-dot"></span><b>普通模式</b></div>
+            <div class="m-sub">DNS + WebRTC</div>
+          </button>
+
+          <div class="mode-cell">
+            <button type="button" class="mode-card" data-mode="custom"
+              data-tip="使用独立保存的自定义配置，切其他模式不覆盖；点击右侧 ✎ 编辑">
+              <div class="m-top"><span class="m-dot"></span><b>自定义</b></div>
+              <div class="m-sub" id="customSub">未配置 · 点✎设</div>
+            </button>
+            <button type="button" class="mode-edit" id="btnEditCustom" data-tip="编辑自定义预设（独立保存）">✎</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- 模块3：连通测速 -->
+      <section class="card test-sec">
+        <div class="sec-head">
+          <span>连通测速</span>
+          <button type="button" class="btn-sm btn-accent" id="btnTestConn"
+            data-tip="并发测试出口 IP 归属地、Google / GitHub 延迟与所选 DNS 连通性">测速</button>
+        </div>
+        <div class="test-grid" id="testGrid">
+          <div class="tcell"><b>出口</b><span class="mono" id="resIp">未测</span></div>
+          <div class="tcell"><b>Google</b><span class="mono" id="resGoogle">未测</span></div>
+          <div class="tcell"><b>GitHub</b><span class="mono" id="resGithub">未测</span></div>
+          <div class="tcell"><b>DNS</b><span class="mono" id="resDns">未测</span></div>
+        </div>
+      </section>
+
+      <!-- 模块4：已开启代理的标签页（预览前 2 行 + 可折叠） -->
+      <section class="card tabs-sec">
+        <div class="sec-head">
+          <span id="tabsTitle" data-tip="当前开启代理的标签页，默认预览前 2 条，可展开全部或单独关闭">已代理 (0)</span>
+          <button type="button" class="btn-link" id="btnClearAll" hidden>全部关闭</button>
+        </div>
+        <div class="tabs-preview" id="tabsPreview"></div>
+        <div class="tabs-collapse" id="tabsCollapse">
+          <div class="tabs-collapse-inner" id="tabsOverflow"></div>
+        </div>
+        <button type="button" class="tabs-fold-btn" id="btnTabsToggle" hidden>
+          <span id="tabsToggleText">展开其余标签页</span>
+          <span class="chev">▾</span>
+        </button>
+      </section>
+    </main>
+
+    <!-- 第二页：自定义预设 & 通用设置 -->
+    <section class="view" id="viewSettings" hidden>
+      <header class="head">
+        <button type="button" class="back-btn" id="btnBackHome">← 返回</button>
+        <span class="page-title">自定义预设 & 设置</span>
+      </header>
+
+      <section class="card sub-sec">
+        <div class="sec-head">
+          <span>自定义预设 <small class="save-hint" id="customSaveHint">切模式不丢失</small></span>
+          <div class="head-mini">
+            <button type="button" class="btn-link green" id="btnApplyCustom" hidden>立即启用</button>
+            <button type="button" class="btn-link" id="btnResetCustom" data-tip="将自定义预设重置为全空状态">清空</button>
+          </div>
+        </div>
+
+        <div class="row-2">
+          <span class="lbl" data-tip="代理传输协议；SOCKS5 支持远程 DNS 解析">协议</span>
+          <select class="sel" id="cScheme">
+            <option value="socks5">SOCKS5 (远程 DNS)</option>
+            <option value="http">HTTP 代理</option>
+          </select>
+        </div>
+        <div class="row-2">
+          <span class="lbl" data-tip="自定义模式使用的目标时区；未指定时默认跟随出口自动匹配">时区</span>
+          <select class="sel" id="cTz">
+            <option value="">未指定（默认跟随出口）</option>
+            <option value="auto">自动匹配出口时区</option>
+            <option value="Asia/Tokyo">日本 · Asia/Tokyo (UTC+9)</option>
+            <option value="America/Los_Angeles">美西 · Los_Angeles (UTC-8)</option>
+            <option value="America/New_York">美东 · New_York (UTC-5)</option>
+            <option value="Europe/London">英国 · Europe/London (UTC+0)</option>
+            <option value="Asia/Singapore">新加坡 · Asia/Singapore (UTC+8)</option>
+          </select>
+        </div>
+        <div class="row-2">
+          <span class="lbl" data-tip="自定义模式使用的 DoH DNS 预设（留空则默认走 SOCKS5 远程解析）">DNS</span>
+          <select class="sel" id="cDns">
+            <option value="">未指定（默认 SOCKS5 远程解析）</option>
+            <option value="remote-socks5">SOCKS5 远程解析</option>
+            <option value="cloudflare">Cloudflare DoH (1.1.1.1)</option>
+            <option value="google">Google DoH (8.8.8.8)</option>
+            <option value="quad9">Quad9 DoH (9.9.9.9)</option>
+            <option value="alidns">阿里 DoH (223.5.5.5)</option>
+            <option value="dnspod">腾讯 DoH (119.29.29.29)</option>
+            <option value="custom">自定义 DoH URL…</option>
+          </select>
+        </div>
+        <div class="row-2" id="customDohRow" hidden>
+          <input class="input mono full" id="inpCustomDoh" type="text" placeholder="https://dns.google/dns-query">
+          <button type="button" class="btn-sm" id="btnSaveDoh">写入</button>
+        </div>
+
+        <div class="opts-grid">
+          <label class="opt" data-tip="禁止非代理 UDP 连接，防止 WebRTC 暴露真实内网或公网 IP">
+            <input type="checkbox" id="cWebRtc"><span>防 WebRTC</span>
+          </label>
+          <label class="opt" data-tip="伪装系统时区与 UTC 偏移（默认按出口匹配），不改网页语言">
+            <input type="checkbox" id="cSpoofTz"><span>时区伪装</span>
+          </label>
+          <label class="opt" data-tip="将 navigator.languages 与 Intl 区域伪装为 en-US，保留中文请求头">
+            <input type="checkbox" id="cSpoofLocale"><span>JS 语言</span>
+          </label>
+          <label class="opt" data-tip="拦截 Canvas/FontFaceSet 对微软雅黑、宋体等中文字体探测，不影响页面渲染">
+            <input type="checkbox" id="cSpoofFonts"><span>字体防探</span>
+          </label>
+        </div>
+
+        <div class="btn-pair">
+          <button type="button" class="btn-sm flex-1" id="btnBrowserDns" data-tip="复制当前 DoH 地址并打开浏览器安全 DNS 设置页">浏览器 DNS</button>
+          <button type="button" class="btn-sm flex-1" id="btnCopyClashDns" data-tip="复制配套 FlClash DNS YAML 配置到剪贴板">复制 YAML</button>
+        </div>
+      </section>
+
+      <section class="card sub-sec">
+        <div class="sec-head"><span>通用设置（所有模式共用）</span></div>
+        <div class="opts-grid">
+          <label class="opt" data-tip="在网页右下角显示可拖拽的一键 VPN 悬浮胶囊（同步日/夜间主题）">
+            <input type="checkbox" id="chkFloat"><span>悬浮窗</span>
+          </label>
+          <label class="opt" data-tip="从当前代理页新打开的链接或标签页自动继承代理">
+            <input type="checkbox" id="chkInherit"><span>子页继承</span>
+          </label>
+          <label class="opt" data-tip="自动代理当前页加载的第三方 API 与静态资源域名">
+            <input type="checkbox" id="chkSub"><span>资源代理</span>
+          </label>
+          <label class="opt" data-tip="开关本页代理状态后自动刷新页面，让新出口与伪装立即生效">
+            <input type="checkbox" id="chkReload"><span>切换刷新</span>
+          </label>
+        </div>
+        <div class="endpoint">
+          <span class="ep-label" data-tip="支持 FlClash(7890) / Clash Verge(7897) / v2rayN(10808) / sing-box(2080) 等本地 SOCKS5/HTTP 端口">本地代理</span>
+          <input class="input mono" id="inpHost" type="text" value="127.0.0.1" placeholder="127.0.0.1">
+          <span class="colon">:</span>
+          <input class="input mono port" id="inpPort" type="number" value="7890" min="1" max="65535">
+          <button type="button" class="btn-sm" id="btnSaveEp">保存</button>
+        </div>
+      </section>
+
+      <footer class="legal-foot">
+        <div class="legal-top">
+          <span>TabProxy · 免费开源 by <b>PhyJason</b></span>
+          <a href="https://github.com/PhyJason/TabProxy" target="_blank" rel="noopener">GitHub ↗</a>
+        </div>
+        <div class="legal-warn">本扩展永久免费（GPL-3.0），如为付费购买请立即申请退款</div>
+      </footer>
+    </section>
+  </div>
+
+  <div class="tp-tooltip" id="tpTooltip" role="tooltip" hidden></div>
+  <script src="popup.js"></script>
+</body>
+</html>
